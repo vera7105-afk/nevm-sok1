@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Névmás Mester - Tanulj Játszva!</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --accent: #f43f5e;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text: #f8fafc;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            font-weight: 800;
+            filter: drop-shadow(0 0 10px rgba(129, 140, 248, 0.3));
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 2rem;
+            font-size: 1.2rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            background: var(--card-bg);
+            padding: 0.5rem;
+            border-radius: 1rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border-radius: 2rem;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            min-height: 500px;
+            position: relative;
+        }
+
+        /* --- Level 1: Grouping --- */
+        #level1 {
+            display: none;
+        }
+
+        .categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .category {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            min-height: 150px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .category.drag-over {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--primary);
+            transform: scale(1.02);
+        }
+
+        .category h3 {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1rem;
+            color: #818cf8;
+        }
+
+        .word-pool {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+            min-height: 60px;
+        }
+
+        .word {
+            background: white;
+            color: #1e293b;
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.8rem;
+            cursor: grab;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            user-select: none;
+        }
+
+        .word:active {
+            cursor: grabbing;
+        }
+
+        .word:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .category .word {
+            background: rgba(99, 102, 241, 0.2);
+            color: #c7d2fe;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            cursor: default;
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+
+        /* --- Level 2: Quiz --- */
+        #level2,
+        #level3,
+        #level4 {
+            display: none;
+        }
+
+        .sentence-display {
+            font-size: 1.8rem;
+            line-height: 2.2;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .clickable-word {
+            display: inline-block;
+            padding: 2px 6px;
+            margin: 0 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 1.6rem;
+        }
+
+        .clickable-word:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .clickable-word.selected {
+            background: var(--primary);
+            color: white;
+        }
+
+        .clickable-word.correct-ident {
+            background: var(--success);
+            color: white;
+        }
+
+        .type-selector {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            min-height: 100px;
+        }
+
+        .type-btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 1rem;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .type-btn:hover {
+            background: var(--primary);
+        }
+
+        .quiz-card {
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .question {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.25rem;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+        }
+
+        .option:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+
+        .option.correct {
+            background: var(--success) !important;
+            border-color: var(--success);
+            color: white;
+        }
+
+        .option.wrong {
+            background: var(--error) !important;
+            border-color: var(--error);
+            color: white;
+        }
+
+        /* Stats & UI */
+        .stats {
+            position: absolute;
+            top: -50px;
+            right: 0;
+            display: flex;
+            gap: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stat-item {
+            background: var(--card-bg);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 6px;
+            background: var(--primary);
+            width: 0%;
+            border-radius: 0 0 2rem 2rem;
+            transition: width 0.3s ease;
+        }
+
+        #feedback {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            animation: bounceIn 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes bounceIn {
+            0% {
+                transform: translateX(-50%) scale(0.3);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translateX(-50%) scale(1.05);
+                opacity: 1;
+            }
+
+            70% {
+                transform: translateX(-50%) scale(0.9);
+            }
+
+            100% {
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .finish-screen {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .btn-restart {
+            margin-top: 2rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn-restart:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+
+            .game-container {
+                padding: 1.5rem;
+            }
+
+            .categories {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <h1>Névmás Mester</h1>
+    <p class="subtitle">Légy te a magyar nyelv nagymestere!</p>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchMode('level1')">Csoportosító</div>
+        <div class="tab" onclick="switchMode('level2')">Kvíz</div>
+        <div class="tab" onclick="switchMode('level3')">Behelyettesítés</div>
+        <div class="tab" onclick="switchMode('level4')">Mondat elemzés</div>
+    </div>
+
+    <div id="feedback">Kiváló! ✨</div>
+
+    <div class="game-container">
+        <div class="stats">
+            <div class="stat-item">Pont: <span id="score">0</span></div>
+            <div class="stat-item">Hátralévő: <span id="remaining">0</span></div>
+        </div>
+
+        <!-- Level 1 Content -->
+        <div id="level1">
+            <div class="word-pool" id="wordPool"></div>
+            <div class="categories">
+                <div class="category" data-type="szemelyes" ondragover="allowDrop(event)" ondrop="drop(event)"
+                    ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                    <h3>személyes</h3>
+                </div>
+                <div class="category" data-type="birtokos" ondragover="allowDrop(event)" ondrop="drop(event)"
+                    ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                    <h3>birtokos</h3>
+                </div>
+                <div class="category" data-type="visszahato" ondragover="allowDrop(event)" ondrop="drop(event)"
+                    ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                    <h3>visszaható</h3>
+                </div>
+                <div class="category" data-type="kolcsonos" ondragover="allowDrop(event)" ondrop="drop(event)"
+                    ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+                    <h3>kölcsönös</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level 2 Content -->
+        <div id="level2">
+            <div id="quiz-content" class="quiz-card">
+                <p class="question" id="quiz-question"></p>
+                <div class="options" id="quiz-options"></div>
+            </div>
+        </div>
+
+        <!-- Level 3 Content -->
+        <div id="level3">
+            <div class="quiz-card">
+                <p class="question">Helyettesítsd a szószerkezetet a megfelelő birtokos névmással!</p>
+                <div style="font-size: 2.2rem; margin-bottom: 2rem; color: #818cf8; font-weight: 800;"
+                    id="substitution-phrase"></div>
+                <input type="text" id="substitution-input" placeholder="Írd ide a névmást..." autofocus
+                    style="background: rgba(255,255,255,0.05); border: 2px solid rgba(255,255,255,0.1); padding: 1rem; border-radius: 1rem; color: white; font-size: 1.5rem; text-align: center; width: 100%; max-width: 400px; outline: none; transition: border-color 0.3s;">
+                <div style="margin-top: 2rem;">
+                    <button class="btn-restart" style="margin-top: 0;" onclick="checkSubstitution()">Ellenőrzés</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level 4 Content -->
+        <div id="level4">
+            <div class="quiz-card">
+                <p class="question">Kattints a névmásra a mondatban, majd nevezd meg a típusát!</p>
+                <div class="sentence-display" id="sentenceDisplay"></div>
+                <div id="typeOverlay" class="type-selector">
+                    <button class="type-btn" onclick="selectType('szemelyes')">személyes</button>
+                    <button class="type-btn" onclick="selectType('birtokos')">birtokos</button>
+                    <button class="type-btn" onclick="selectType('visszahato')">visszaható</button>
+                    <button class="type-btn" onclick="selectType('kolcsonos')">kölcsönös</button>
+                </div>
+                <p id="level4-found-info" style="color: #94a3b8; margin-top: 1rem;"></p>
+            </div>
+        </div>
+
+        <!-- Finish Screen -->
+        <div id="finish-screen" class="finish-screen hidden">
+            <h2>Szép munka! 🎉</h2>
+            <p id="final-stats" style="font-size: 1.5rem; margin-top: 1rem;"></p>
+            <button class="btn-restart" onclick="resetGame()">Újrapróbálom</button>
+        </div>
+
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <script>
+        const pronouns = [
+            { word: "én", type: "szemelyes" }, { word: "te", type: "szemelyes" }, { word: "ő", type: "szemelyes" },
+            { word: "mi", type: "szemelyes" }, { word: "ti", type: "szemelyes" }, { word: "ők", type: "szemelyes" },
+            { word: "engem", type: "szemelyes" }, { word: "téged", type: "szemelyes" }, { word: "vele", type: "szemelyes" },
+            { word: "hozzám", type: "szemelyes" }, { word: "veled", type: "szemelyes" }, { word: "tőlük", type: "szemelyes" },
+            { word: "neki", type: "szemelyes" }, { word: "nálad", type: "szemelyes" }, { word: "értem", type: "szemelyes" },
+            { word: "hozzátok", type: "szemelyes" }, { word: "velünk", type: "szemelyes" },
+            { word: "enyém", type: "birtokos" }, { word: "tiéd", type: "birtokos" }, { word: "övé", type: "birtokos" },
+            { word: "miénk", type: "birtokos" }, { word: "tiétek", type: "birtokos" }, { word: "övék", type: "birtokos" },
+            { word: "enyémet", type: "birtokos" }, { word: "tiédet", type: "birtokos" },
+            { word: "magam", type: "visszahato" }, { word: "magad", type: "visszahato" }, { word: "maga", type: "visszahato" },
+            { word: "magunk", type: "visszahato" }, { word: "magatok", type: "visszahato" }, { word: "maguk", type: "visszahato" },
+            { word: "magamat", type: "visszahato" },
+            { word: "egymás", type: "kolcsonos" }, { word: "egymást", type: "kolcsonos" }, { word: "egymásnak", type: "kolcsonos" },
+            { word: "egymással", type: "kolcsonos" }, { word: "egymásért", type: "kolcsonos" }
+        ];
+
+        const quizQuestions = [
+            { q: "Melyik névmás hiányzik? 'Hozd el az ___ könyvemet, én pedig viszem a tiédet!'", options: ["magam", "én", "te"], correct: "én" },
+            { q: "Milyen névmás a 'magad'?", options: ["személyes", "visszaható", "birtokos", "kölcsönös"], correct: "visszaható" },
+            { q: "A gyerekek sokat segítenek ___-nak.", options: ["egymás", "maga", "én"], correct: "egymás" },
+            { q: "Melyik egy birtokos névmás?", options: ["téged", "övé", "maga", "egymást"], correct: "övé" },
+            { q: "Keresd a kakukktojást! (Melyik NEM visszaható névmás?)", options: ["magunk", "magukat", "miénk", "magam"], correct: "miénk" },
+            { q: "Válaszd ki a személyes névmást!", options: ["enyém", "mi", "egymás", "maguk"], correct: "mi" },
+            { q: "Pisti és Kati szeretik ___.", options: ["egymást", "magatokat", "enyémet"], correct: "egymást" },
+            { q: "Keresd a kakukktojást! (Melyik személyes névmás?)", options: ["hozzád", "enyém", "egymás", "magad"], correct: "hozzád" },
+            { q: "Keresd a kakukktojást! (Melyik NEM személyes névmás?)", options: ["veletek", "tőlünk", "magunkat", "neki"], correct: "magunkat" },
+            { q: "Keresd a kakukktojást! (Melyik ragozott személyes névmás?)", options: ["náluk", "tiétek", "magatok", "egymással"], correct: "náluk" },
+            { q: "Keresd a kakukktojást! (Melyik NEM személyes névmás?)", options: ["értem", "hozzám", "enyémet", "veled"], correct: "enyémet" }
+        ];
+
+        const substitutionPhrases = [
+            { phrase: "az én macskám", answers: ["enyém"] },
+            { phrase: "a te autód", answers: ["tiéd", "tied"] },
+            { phrase: "az ő háza", answers: ["övé"] },
+            { phrase: "a mi kertünk", answers: ["miénk", "mienk"] },
+            { phrase: "a ti autóitok", answers: ["tieitek"] },
+            { phrase: "az ő könyveik", answers: ["övéik"] },
+            { phrase: "az én tollaim", answers: ["enyéim"] },
+            { phrase: "a te játékaid", answers: ["tieid", "tied"] },
+            { phrase: "az ő füzetei", answers: ["övéi"] },
+            { phrase: "a mi kutyáink", answers: ["mieink", "mienk"] }
+        ];
+
+        const analyzeSentences = [
+            { text: "Peti sokat gondol magára, pedig segíthetné a barátait is.", pronouns: [{ word: "magára", type: "visszahato" }] },
+            { text: "A miénk a legszebb kert a környéken, mindenki megcsodálja.", pronouns: [{ word: "miénk", type: "birtokos" }] },
+            { text: "Az osztálytársak mosolyogtak egymásra a vizsga után.", pronouns: [{ word: "egymásra", type: "kolcsonos" }] },
+            { text: "Én ma tőled kértem kölcsön azt a tollat.", pronouns: [{ word: "én", type: "szemelyes" }, { word: "tőled", type: "szemelyes" }] },
+            { text: "Segítsetek magatokon, akkor az Isten is megsegít titeket.", pronouns: [{ word: "magatokon", type: "visszahato" }, { word: "titeket", type: "szemelyes" }] },
+            { text: "A könyv az övé, kérlek add neki oda még ma!", pronouns: [{ word: "övé", type: "birtokos" }, { word: "neki", type: "szemelyes" }] },
+            { text: "Ti is jöttök velünk a moziba szombaton?", pronouns: [{ word: "Ti", type: "szemelyes" }, { word: "velünk", type: "szemelyes" }] },
+            { text: "A fiúk büszkék magukra az elért eredmények miatt.", pronouns: [{ word: "magukra", type: "visszahato" }] },
+            { text: "A tietek az a piros bicikli az udvaron?", pronouns: [{ word: "tietek", type: "birtokos" }] },
+            { text: "Sokat beszélgettünk egymással a tegnapi kirándulásról.", pronouns: [{ word: "egymással", type: "kolcsonos" }] },
+            { text: "Engem már nem érdekelt az övéik sorsa.", pronouns: [{ word: "Engem", type: "szemelyes" }, { word: "övéik", type: "birtokos" }] },
+            { text: "Vigyázz magadra, mert az egészség a legfontosabb!", pronouns: [{ word: "magadra", type: "visszahato" }] },
+            { text: "Náluk mindig van valami finom sütemény.", pronouns: [{ word: "Náluk", type: "szemelyes" }] },
+            { text: "Ezek a tollak a mieink, te pedig keresd a sajátodat!", pronouns: [{ word: "mieink", type: "birtokos" }, { word: "te", type: "szemelyes" }] },
+            { text: "A kislányok segítettek egymásnak a házi feladatban.", pronouns: [{ word: "egymásnak", type: "kolcsonos" }] },
+            { text: "Bízom benned, mert te sosem hagysz cserben.", pronouns: [{ word: "benned", type: "szemelyes" }, { word: "te", type: "szemelyes" }] }
+        ];
+
+        let state = {
+            mode: 'level1',
+            score: 0,
+            remaining: 0,
+            total: 0,
+            quizIdx: 0,
+            subIdx: 0,
+            sentenceIdx: 0,
+            currentSentencePronouns: [],
+            pronounsFoundInSentence: 0,
+            selectedWordIndex: -1
+        };
+
+        function initLevel1() {
+            const pool = document.getElementById('wordPool');
+            pool.innerHTML = '';
+            const shuffled = [...pronouns].sort(() => Math.random() - 0.5).slice(0, 16);
+            state.remaining = shuffled.length;
+            state.total = shuffled.length;
+            state.score = 0;
+            updateStats();
+
+            shuffled.forEach((p, i) => {
+                const div = document.createElement('div');
+                div.className = 'word';
+                div.textContent = p.word;
+                div.draggable = true;
+                div.id = `word-${i}`;
+                div.dataset.type = p.type;
+                div.ondragstart = (e) => e.dataTransfer.setData('text', e.target.id);
+                // Kattintás támogatás mobilra
+                div.onclick = () => selectWord(div);
+                pool.appendChild(div);
+            });
+
+            document.querySelectorAll('.category .word').forEach(w => w.remove());
+        }
+
+        let selectedWordEl = null;
+        function selectWord(el) {
+            if (selectedWordEl) selectedWordEl.style.border = 'none';
+            selectedWordEl = el;
+            el.style.border = '2px solid #818cf8';
+            showFeedback("Válassz kategóriát!", "info");
+        }
+
+        // Kategória kattintás támogatás selectWord után
+        document.querySelectorAll('.category').forEach(cat => {
+            cat.onclick = () => {
+                if (selectedWordEl) {
+                    processDrop(selectedWordEl, cat);
+                    selectedWordEl = null;
+                }
+            };
+        });
+
+        function initLevel2() {
+            state.quizIdx = 0;
+            state.score = 0;
+            state.total = quizQuestions.length;
+            state.remaining = quizQuestions.length;
+            updateStats();
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = quizQuestions[state.quizIdx];
+            const qText = document.getElementById('quiz-question');
+            const optionsDiv = document.getElementById('quiz-options');
+
+            qText.textContent = q.q;
+            optionsDiv.innerHTML = '';
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'option';
+                btn.textContent = opt;
+                btn.onclick = () => checkQuiz(opt, btn);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkQuiz(ans, el) {
+            const q = quizQuestions[state.quizIdx];
+            if (ans === q.correct) {
+                el.classList.add('correct');
+                state.score += 10;
+                showFeedback("Helyes! 🌟", "success");
+            } else {
+                el.classList.add('wrong');
+                showFeedback("Sajnos nem... 😕", "error");
+            }
+
+            setTimeout(() => {
+                state.quizIdx++;
+                state.remaining--;
+                updateStats();
+                if (state.quizIdx < quizQuestions.length) {
+                    showQuestion();
+                } else {
+                    finishGame();
+                }
+            }, 1000);
+        }
+
+        function allowDrop(e) { e.preventDefault(); }
+        function dragEnter(e) { e.target.closest('.category').classList.add('drag-over'); }
+        function dragLeave(e) { e.target.closest('.category').classList.remove('drag-over'); }
+
+        function drop(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text');
+            const wordEl = document.getElementById(id);
+            const categoryEl = e.target.closest('.category');
+            categoryEl.classList.remove('drag-over');
+            processDrop(wordEl, categoryEl);
+        }
+
+        function processDrop(wordEl, categoryEl) {
+            const wordType = wordEl.dataset.type;
+            const catType = categoryEl.dataset.type;
+
+            if (wordType === catType) {
+                const clone = wordEl.cloneNode(true);
+                clone.style.border = 'none';
+                categoryEl.appendChild(clone);
+                wordEl.remove();
+                state.score += 5;
+                state.remaining--;
+                showFeedback("Szuper! +5 pont", "success");
+            } else {
+                state.score = Math.max(0, state.score - 2);
+                showFeedback("Nem talált! -2 pont", "error");
+                wordEl.style.transform = "translateX(10px)";
+                setTimeout(() => wordEl.style.transform = "translateX(0)", 200);
+            }
+            updateStats();
+            if (state.remaining === 0) finishGame();
+        }
+
+        function finishGame() {
+            document.getElementById('level1').classList.add('hidden');
+            document.getElementById('level2').classList.add('hidden');
+            document.getElementById('level3').classList.add('hidden');
+            document.getElementById('level4').classList.add('hidden');
+            const screen = document.getElementById('finish-screen');
+            screen.classList.remove('hidden');
+            document.getElementById('final-stats').textContent = `Végső pontszámod: ${state.score}`;
+        }
+
+        function updateStats() {
+            document.getElementById('score').textContent = state.score;
+            document.getElementById('remaining').textContent = state.remaining;
+            const progress = ((state.total - state.remaining) / state.total) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+
+        function showFeedback(text, type) {
+            const fb = document.getElementById('feedback');
+            fb.textContent = text;
+            fb.style.display = 'block';
+            fb.style.backgroundColor = type === 'success' ? 'var(--success)' :
+                type === 'error' ? 'var(--error)' : 'var(--primary)';
+            setTimeout(() => fb.style.display = 'none', 1500);
+        }
+
+        function switchMode(mode) {
+            state.mode = mode;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            resetGame();
+        }
+
+        function resetGame() {
+            document.getElementById('finish-screen').classList.add('hidden');
+            document.getElementById('level1').style.display = 'none';
+            document.getElementById('level2').style.display = 'none';
+            document.getElementById('level3').style.display = 'none';
+            document.getElementById('level4').style.display = 'none';
+            document.getElementById('typeOverlay').style.visibility = 'hidden';
+
+            const target = document.getElementById(state.mode);
+            target.style.display = 'block';
+            target.classList.remove('hidden');
+
+            if (state.mode === 'level1') initLevel1();
+            else if (state.mode === 'level2') initLevel2();
+            else if (state.mode === 'level3') initLevel3();
+            else initLevel4();
+        }
+
+        function initLevel4() {
+            state.sentenceIdx = 0;
+            state.score = 0;
+            state.total = analyzeSentences.length;
+            state.remaining = analyzeSentences.length;
+            updateStats();
+            showSentence();
+        }
+
+        function showSentence() {
+            const container = document.getElementById('sentenceDisplay');
+            const item = analyzeSentences[state.sentenceIdx];
+            container.innerHTML = '';
+
+            const words = item.text.split(' ');
+            state.currentSentencePronouns = item.pronouns.map(p => ({ ...p, found: false }));
+            state.pronounsFoundInSentence = 0;
+            updateFoundInfo();
+
+            words.forEach((w, idx) => {
+                const span = document.createElement('span');
+                // Tisztítsuk meg a szót az írásjelektől az összehasonlításhoz
+                const cleanWord = w.replace(/[.,!?]/g, "").toLowerCase();
+                span.className = 'clickable-word';
+                span.textContent = w;
+                span.onclick = (e) => handleWordClick(e, cleanWord, idx);
+                container.appendChild(span);
+                if (idx < words.length - 1) container.appendChild(document.createTextNode(' '));
+            });
+        }
+
+        function handleWordClick(e, word, idx) {
+            const overlay = document.getElementById('typeOverlay');
+
+            // Ha már meg van találva ez a szó, ne csináljunk semmit
+            if (e.target.classList.contains('correct-ident')) return;
+
+            state.selectedWordIndex = idx;
+            state.selectedWordClean = word;
+            state.selectedWordElement = e.target;
+
+            document.querySelectorAll('.clickable-word').forEach(w => w.classList.remove('selected'));
+            e.target.classList.add('selected');
+
+            overlay.style.visibility = 'visible';
+        }
+
+        function selectType(type) {
+            const overlay = document.getElementById('typeOverlay');
+            overlay.style.visibility = 'hidden';
+
+            const targetPronoun = state.currentSentencePronouns.find(p =>
+                p.word.toLowerCase() === state.selectedWordClean && p.type === type && !p.found
+            );
+
+            if (targetPronoun) {
+                targetPronoun.found = true;
+                state.pronounsFoundInSentence++;
+                state.score += 20;
+                state.selectedWordElement.classList.remove('selected');
+                state.selectedWordElement.classList.add('correct-ident');
+                showFeedback("Így van! +20 pont", "success");
+                updateFoundInfo();
+
+                if (state.pronounsFoundInSentence === state.currentSentencePronouns.length) {
+                    setTimeout(() => {
+                        state.sentenceIdx++;
+                        state.remaining--;
+                        updateStats();
+                        if (state.sentenceIdx < analyzeSentences.length) {
+                            showSentence();
+                        } else {
+                            finishGame();
+                        }
+                    }, 1500);
+                }
+            } else {
+                state.score = Math.max(0, state.score - 5);
+                state.selectedWordElement.classList.remove('selected');
+                showFeedback("Rossz típus vagy nem névmás! -5 pont", "error");
+                updateStats();
+            }
+        }
+
+        function updateFoundInfo() {
+            const info = document.getElementById('level4-found-info');
+            info.textContent = `Megtalálva: ${state.pronounsFoundInSentence} / ${state.currentSentencePronouns.length}`;
+        }
+
+        function initLevel3() {
+            state.subIdx = 0;
+            state.score = 0;
+            state.total = substitutionPhrases.length;
+            state.remaining = substitutionPhrases.length;
+            updateStats();
+            showSubstitution();
+        }
+
+        function showSubstitution() {
+            const item = substitutionPhrases[state.subIdx];
+            document.getElementById('substitution-phrase').textContent = item.phrase;
+            const input = document.getElementById('substitution-input');
+            input.value = '';
+            input.focus();
+        }
+
+        function checkSubstitution() {
+            const input = document.getElementById('substitution-input');
+            const userAns = input.value.trim().toLowerCase();
+            const correctAnswers = substitutionPhrases[state.subIdx].answers.map(a => a.toLowerCase());
+
+            if (correctAnswers.includes(userAns)) {
+                state.score += 15;
+                showFeedback("Tökéletes! +15 pont", "success");
+            } else {
+                showFeedback(`Sajnos nem. A helyes: ${correctAnswers[0]}`, "error");
+            }
+
+            setTimeout(() => {
+                state.subIdx++;
+                state.remaining--;
+                updateStats();
+                if (state.subIdx < substitutionPhrases.length) {
+                    showSubstitution();
+                } else {
+                    finishGame();
+                }
+            }, 1500);
+        }
+
+        // Enter gombra is ellenőrizzen Level 3-nál
+        document.getElementById('substitution-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkSubstitution();
+        });
+
+        // Start
+        resetGame();
+    </script>
+</body>
+
+</html>
